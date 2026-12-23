@@ -1,10 +1,10 @@
 """Kill the process right after the side effect, then resume in a new process.
 
-The question: does the re-run send the same idempotency key? LangGraph's default is
+Checks whether the re-run sends the same idempotency key. LangGraph's default is
 durability="async", which saves a checkpoint while the next step is already running.
 If the process dies before that save lands, the model's message is lost, the model
 runs again, and it makes a new tool_call_id. Checkpoint writes are slowed to 300 ms
-here so that window is hit every time; on a fast database it is much smaller.
+here so that the window is hit every time. On a fast database it is much smaller.
 """
 
 import os
@@ -22,6 +22,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 
 INCIDENT = "INC-42"
+KILLED = 42  # an exit code that an ordinary Python error does not give
 CASES = [("async", "tool_call"), ("sync", "tool_call"), ("async", "business")]
 
 
@@ -48,7 +49,7 @@ def worker(folder: str, durability: str, key_kind: str, crash: bool) -> None:
                 "INSERT INTO tickets (idem_key) VALUES (?) ON CONFLICT (idem_key) DO NOTHING", (key,)
             )
         if crash:
-            os._exit(1)  # no cleanup, like an OOM kill
+            os._exit(KILLED)  # no cleanup, like an OOM kill
         return {"messages": [ToolMessage("created", tool_call_id=call["id"])]}
 
     builder = StateGraph(MessagesState)
@@ -69,7 +70,7 @@ def crash_and_resume(durability: str, key_kind: str) -> int:
     """Return how many tickets exist after one crash and one resume."""
     # ignore_cleanup_errors: Windows can hold the database files open for a moment.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        for phase, expected_exit in (("crash", 1), ("resume", 0)):
+        for phase, expected_exit in (("crash", KILLED), ("resume", 0)):
             done = subprocess.run([sys.executable, __file__, folder, durability, key_kind, phase])
             if done.returncode != expected_exit:
                 raise RuntimeError(f"{phase} run exited with {done.returncode}")

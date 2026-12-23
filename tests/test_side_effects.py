@@ -43,6 +43,14 @@ def test_process_killed_after_the_side_effect(durability, key, tickets):
     assert crash_and_resume(durability, key) == tickets
 
 
+def test_a_worker_that_fails_early_is_not_taken_for_the_kill(monkeypatch, tmp_path):
+    broken = tmp_path / "broken.py"
+    broken.write_text("raise ValueError")  # exits with 1, before any ticket is written
+    monkeypatch.setattr("crash.__file__", str(broken))
+    with pytest.raises(RuntimeError, match="crash run exited"):
+        crash_and_resume("sync", "tool_call")
+
+
 def test_idempotency_key_survives_a_timeout():
     o = run(lambda w, s: build_split(w, s, idempotent=True), ["svc"], timeout=True)
     assert (o.tickets, o.tickets_in_chat, o.restarts) == (1, 1, 1)
@@ -53,6 +61,6 @@ def test_only_explicitly_approved_calls_run():
     graph = build_split(world, ["a", "b", "c"], idempotent=True)
     config = {"configurable": {"thread_id": "t"}}
     graph.invoke({"messages": [], "decisions": {}}, config)
-    # "c" is left out on purpose: no decision must mean no restart.
+    # "c" gets no decision, which must mean no restart.
     graph.invoke(Command(resume={"call_a": "approve", "call_b": "reject"}), config)
     assert [r[0] for r in world.db.execute("SELECT service FROM restarts")] == ["a"]
