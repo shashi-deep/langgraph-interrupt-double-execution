@@ -1,7 +1,7 @@
-"""The outside world: a tiny ticket system and service controller.
+"""A simulated ticket system and service controller.
 
-It lives in its own SQLite database, separate from LangGraph's checkpoints. That is
-the point: a checkpoint can record what a node returned, not what it did out here.
+It has its own SQLite database, separate from LangGraph's checkpoints. A checkpoint
+records what a node returned. It does not record what the node did in other systems.
 """
 
 import sqlite3
@@ -37,7 +37,7 @@ class World:
     def create_ticket(self, title: str, key: str | None = None) -> str:
         ticket_id = self._insert("tickets", "title", title, key)
         if self._timeout_pending:
-            # The ticket is committed, but the caller never hears back.
+            # The ticket is committed, but the caller only sees a timeout.
             self._timeout_pending = False
             raise TimeoutError("ticket API timed out after committing")
         return f"ticket #{ticket_id} created"

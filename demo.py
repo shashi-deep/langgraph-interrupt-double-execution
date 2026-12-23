@@ -1,4 +1,4 @@
-"""Run every variant and count what really happened outside the graph."""
+"""Run every variant and compare the side effects with the chat history."""
 
 from dataclasses import dataclass
 
@@ -9,7 +9,7 @@ from graphs import build_create_agent, build_naive, build_split, build_toolnode
 from world import World
 
 VARIANTS = {
-    "one node (hand-written loop)": build_naive,
+    "one node (custom loop)": build_naive,
     "one node (prebuilt ToolNode)": build_toolnode,
     "create_agent + approval middleware": build_create_agent,
     "split nodes": lambda w, s: build_split(w, s, idempotent=False),
@@ -66,7 +66,7 @@ SCENARIOS = {
 }
 
 if __name__ == "__main__":
-    print("The model asked for ONE ticket and ONE restart per service.\n")
+    print("The model asked for one ticket and one restart per service.\n")
     for scenario, kwargs in SCENARIOS.items():
         print(f"{scenario} (expected: 1 ticket, {len(kwargs['services'])} restart(s))")
         for label, build in VARIANTS.items():

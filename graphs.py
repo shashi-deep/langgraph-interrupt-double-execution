@@ -55,7 +55,7 @@ def last_calls(state: State) -> list[dict]:
     return next(m for m in reversed(state["messages"]) if isinstance(m, AIMessage)).tool_calls
 
 
-# 1. Broken: automatic and approval-gated tools share one node -----------------
+# 1. Repeats work: automatic and approval-gated tools share one node -----------
 
 
 def build_naive(world: World, services: list[str]):
@@ -72,7 +72,7 @@ def build_naive(world: World, services: list[str]):
     return _compile(services, [("tools", tools)])
 
 
-# 2. Same problem with the prebuilt ToolNode -----------------------------------
+# 2. Same behaviour with the prebuilt ToolNode ---------------------------------
 
 
 def build_toolnode(world: World, services: list[str]):
@@ -92,7 +92,7 @@ def build_toolnode(world: World, services: list[str]):
     return _compile(services, [("tools", node)])
 
 
-# 3. LangChain's create_agent, with its built-in approval middleware -------------
+# 3. LangChain's create_agent, with its built-in approval middleware -----------
 
 
 def build_create_agent(world: World, services: list[str]):
@@ -119,8 +119,8 @@ def build_create_agent(world: World, services: list[str]):
     )
 
 
-# 4. Better: nothing with a side effect shares a node with interrupt() ---------
-# 5. Fixed:  the same graph, plus an idempotency key on every side effect -------
+# 4. Split: nothing with a side effect shares a node with interrupt() ----------
+# 5. Split + key: the same graph with an idempotency key on every side effect --
 
 
 def build_split(world: World, services: list[str], idempotent: bool):
